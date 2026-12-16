@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { apiFetch } from './apiFetch';
 import { useSession } from './hooks/useSession';
 import './App.css';
 
@@ -83,7 +84,7 @@ function App() {
 
     try {
       // BFF pattern: No token needed, cookies sent automatically
-      const response = await fetch(`${API_URL}/chat`, {
+      const response = await apiFetch(`${API_URL}/chat`, {
         method: 'POST',
         credentials: 'include', // Send session cookie
         headers: {
@@ -196,7 +197,7 @@ function App() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/calendar/create`, {
+      const response = await apiFetch(`${API_URL}/calendar/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

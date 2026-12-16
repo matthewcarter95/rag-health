@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { apiFetch } from '../apiFetch';
 
 const API_URL = process.env.REACT_APP_API_URL || 'https://api.rag-health.demo-connect.us';
 
@@ -45,7 +46,7 @@ export function useSession(): UseSessionReturn {
    */
   const checkSession = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/auth/me`, {
+      const res = await apiFetch(`${API_URL}/auth/me`, {
         method: 'GET',
         credentials: 'include', // Send cookies
       });
@@ -87,7 +88,7 @@ export function useSession(): UseSessionReturn {
    */
   const login = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/auth/login`, {
+      const res = await apiFetch(`${API_URL}/auth/login`, {
         method: 'POST',
         credentials: 'include',
       });
@@ -114,7 +115,7 @@ export function useSession(): UseSessionReturn {
    */
   const logout = useCallback(async () => {
     try {
-      await fetch(`${API_URL}/auth/logout`, {
+      await apiFetch(`${API_URL}/auth/logout`, {
         method: 'POST',
         credentials: 'include',
       });
@@ -143,7 +144,7 @@ export function useSession(): UseSessionReturn {
    */
   const connectGoogle = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/auth/connect/google`, {
+      const res = await apiFetch(`${API_URL}/auth/connect/google`, {
         method: 'POST',
         credentials: 'include',
       });

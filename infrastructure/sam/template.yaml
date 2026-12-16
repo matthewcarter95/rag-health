@@ -63,11 +63,14 @@ Parameters:
     Type: String
     Description: Auth0 BFF Confidential Client ID (Regular Web Application)
     Default: gYVmHq3MbrI73Uf1Qikb1ze5KfBdDLxe
-  Auth0BFFClientSecret:
+  Auth0BFFPrivateKeySecretArn:
     Type: String
-    Description: Auth0 BFF Confidential Client Secret
-    NoEcho: true
-    Default: ""
+    Description: Secrets Manager ARN holding the BFF client private key (PEM) for private_key_jwt
+    Default: arn:aws:secretsmanager:us-east-1:204352680806:secret:rag-health/dev/auth0-bff-private-key-cTlXhn
+  Auth0BFFKeyId:
+    Type: String
+    Description: kid header for the private_key_jwt assertion
+    Default: ade444fc606a46c6
   FrontendOrigin:
     Type: String
     Description: Frontend origin for CORS (Amplify URL)
@@ -116,7 +119,8 @@ Globals:
         AWS_REGION_NAME: us-east-1
         # BFF OAuth Configuration
         AUTH0_BFF_CLIENT_ID: !Ref Auth0BFFClientId
-        AUTH0_BFF_CLIENT_SECRET: !Ref Auth0BFFClientSecret
+        AUTH0_BFF_PRIVATE_KEY_SECRET_ARN: !Ref Auth0BFFPrivateKeySecretArn
+        AUTH0_BFF_KEY_ID: !Ref Auth0BFFKeyId
         FRONTEND_ORIGIN: !Ref FrontendOrigin
         SESSION_TABLE_NAME: !Ref SessionsTable
         OAUTH_STATE_TABLE_NAME: !Ref OAuthStateTable
@@ -260,6 +264,11 @@ Resources:
               Resource:
                 - !GetAtt SessionsTable.Arn
                 - !GetAtt OAuthStateTable.Arn
+            - Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource:
+                - !Ref Auth0BFFPrivateKeySecretArn
             - Effect: Allow
               Action:
                 - s3:GetObject

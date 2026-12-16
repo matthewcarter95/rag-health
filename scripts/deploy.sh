@@ -19,7 +19,7 @@
 #   API_CERTIFICATE_ARN: ACM certificate ARN for CloudFront custom domain (us-east-1)
 #   API_DOMAIN_NAME: Custom API domain (e.g., api.rag-health.demo-connect.us)
 #   LAMBDA_FUNCTION_URL: Lambda Function URL host (without https://)
-#   AUTH0_BFF_CLIENT_SECRET: Auth0 BFF client secret (required for OAuth)
+#   (BFF client auth uses private_key_jwt; key in Secrets Manager)
 
 set -e
 
@@ -111,8 +111,6 @@ deploy_sam() {
     [ -n "$API_CERTIFICATE_ARN" ] && PARAM_OVERRIDES="${PARAM_OVERRIDES} ApiCertificateArn=${API_CERTIFICATE_ARN}"
     [ -n "$API_DOMAIN_NAME" ] && PARAM_OVERRIDES="${PARAM_OVERRIDES} ApiDomainName=${API_DOMAIN_NAME}"
     [ -n "$LAMBDA_FUNCTION_URL" ] && PARAM_OVERRIDES="${PARAM_OVERRIDES} LambdaFunctionUrl=${LAMBDA_FUNCTION_URL}"
-    # Auth0 BFF secrets
-    [ -n "$AUTH0_BFF_CLIENT_SECRET" ] && PARAM_OVERRIDES="${PARAM_OVERRIDES} Auth0BFFClientSecret=${AUTH0_BFF_CLIENT_SECRET}"
     # Frontend origin for CORS
     [ -n "$FRONTEND_ORIGIN" ] && PARAM_OVERRIDES="${PARAM_OVERRIDES} FrontendOrigin=${FRONTEND_ORIGIN}"
 

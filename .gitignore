@@ -171,3 +171,7 @@ content/vectorstore/*.pkl
 # OS
 .DS_Store
 Thumbs.db
+
+# Private keys / secrets
+auth0/keys/*private*.pem
+*.key

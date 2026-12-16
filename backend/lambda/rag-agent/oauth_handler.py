@@ -21,7 +21,9 @@ import time
 from typing import Dict, Any, Optional
 from urllib.parse import urlencode, quote
 
+import uuid
 import boto3
+import jwt  # PyJWT[crypto]
 import requests
 from botocore.exceptions import ClientError
 
@@ -39,7 +41,9 @@ from bff_session import (
 # Configuration
 AUTH0_DOMAIN = os.environ.get("AUTH0_DOMAIN", "violet-hookworm-18506.cic-demo-platform.auth0app.com")
 AUTH0_BFF_CLIENT_ID = os.environ.get("AUTH0_BFF_CLIENT_ID", "gYVmHq3MbrI73Uf1Qikb1ze5KfBdDLxe")
-AUTH0_BFF_CLIENT_SECRET = os.environ.get("AUTH0_BFF_CLIENT_SECRET", "")
+# Client auth: private_key_jwt (RS256). Private key lives in Secrets Manager.
+AUTH0_BFF_PRIVATE_KEY_SECRET_ARN = os.environ.get("AUTH0_BFF_PRIVATE_KEY_SECRET_ARN", "")
+AUTH0_BFF_KEY_ID = os.environ.get("AUTH0_BFF_KEY_ID", "")
 AUTH0_API_AUDIENCE = os.environ.get("AUTH0_API_AUDIENCE", "https://api.rag-health.example.com")
 AUTH0_MYACCOUNT_AUDIENCE = os.environ.get("AUTH0_MYACCOUNT_AUDIENCE", "")
 AUTH0_CALLBACK_URL = os.environ.get("AUTH0_CALLBACK_URL", "")
@@ -51,6 +55,39 @@ OAUTH_SCOPES = "openid profile email offline_access read:content read:calendar w
 
 dynamodb = boto3.resource("dynamodb")
 state_table = dynamodb.Table(OAUTH_STATE_TABLE_NAME)
+
+
+_private_key_cache: Optional[str] = None
+
+
+def _get_private_key() -> str:
+    global _private_key_cache
+    if _private_key_cache is None:
+        if not AUTH0_BFF_PRIVATE_KEY_SECRET_ARN:
+            raise OAuthError("Client authentication key not configured", 500)
+        sm = boto3.client("secretsmanager")
+        _private_key_cache = sm.get_secret_value(SecretId=AUTH0_BFF_PRIVATE_KEY_SECRET_ARN)["SecretString"]
+    return _private_key_cache
+
+
+def client_auth_params() -> Dict[str, str]:
+    """Build private_key_jwt client authentication params for Auth0 /oauth/token."""
+    now = int(time.time())
+    claims = {
+        "iss": AUTH0_BFF_CLIENT_ID,
+        "sub": AUTH0_BFF_CLIENT_ID,
+        "aud": f"https://{AUTH0_DOMAIN}/",
+        "iat": now,
+        "exp": now + 60,
+        "jti": str(uuid.uuid4()),
+    }
+    headers = {"kid": AUTH0_BFF_KEY_ID} if AUTH0_BFF_KEY_ID else None
+    assertion = jwt.encode(claims, _get_private_key(), algorithm="RS256", headers=headers)
+    return {
+        "client_id": AUTH0_BFF_CLIENT_ID,
+        "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+        "client_assertion": assertion,
+    }
 
 
 class OAuthError(Exception):
@@ -186,8 +223,7 @@ def exchange_code_for_tokens(code: str, code_verifier: str, redirect_uri: str) -
     token_url = f"https://{AUTH0_DOMAIN}/oauth/token"
     payload = {
         "grant_type": "authorization_code",
-        "client_id": AUTH0_BFF_CLIENT_ID,
-        "client_secret": AUTH0_BFF_CLIENT_SECRET,
+        **client_auth_params(),
         "code": code,
         "code_verifier": code_verifier,
         "redirect_uri": redirect_uri,
@@ -230,8 +266,7 @@ def get_myaccount_token(refresh_token: str) -> Optional[str]:
             f"https://{AUTH0_DOMAIN}/oauth/token",
             data={
                 "grant_type": "refresh_token",
-                "client_id": AUTH0_BFF_CLIENT_ID,
-                "client_secret": AUTH0_BFF_CLIENT_SECRET,
+                **client_auth_params(),
                 "refresh_token": refresh_token,
                 "audience": AUTH0_MYACCOUNT_AUDIENCE,
             },
@@ -466,8 +501,7 @@ def get_google_token_via_token_exchange(refresh_token: str, connection: str = "g
             f"https://{AUTH0_DOMAIN}/oauth/token",
             data={
                 "grant_type": "urn:auth0:params:oauth:grant-type:token-exchange:federated-connection-access-token",
-                "client_id": AUTH0_BFF_CLIENT_ID,
-                "client_secret": AUTH0_BFF_CLIENT_SECRET,
+                **client_auth_params(),
                 "subject_token": refresh_token,
                 "subject_token_type": "urn:ietf:params:oauth:token-type:refresh_token",
                 "requested_token_type": "http://auth0.com/oauth/token-type/federated-connection-access-token",

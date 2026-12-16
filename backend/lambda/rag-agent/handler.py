@@ -57,7 +57,7 @@ def get_cors_headers(include_credentials: bool = True) -> Dict[str, str]:
     """Get CORS headers for responses."""
     headers = {
         "Access-Control-Allow-Origin": FRONTEND_ORIGIN,
-        "Access-Control-Allow-Headers": "authorization,content-type,x-requested-with",
+        "Access-Control-Allow-Headers": "authorization,content-type,x-requested-with,x-amz-content-sha256",
         "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
         "Content-Type": "application/json",
     }
